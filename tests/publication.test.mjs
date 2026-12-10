@@ -56,7 +56,7 @@ test('XML escapes text and safely splits CDATA terminators', () => {
   assert.equal(cdata('one]]>two'), '<![CDATA[one]]]]><![CDATA[>two]]>');
 });
 
-test('the complete prepared feed includes new materials and future dates respect three daily release slots', () => {
+test('the complete feed respects historical three-release days and four-release days from December 11', () => {
  const latestSource = new Date(Math.max(...allArticles.map(a => new Date(sourcePublishedAt(a)).getTime())) + 1);
  const rss = buildRss(latestSource);
  assert.equal((rss.match(/<item>/g) ?? []).length, allArticles.length);
@@ -67,13 +67,14 @@ test('the complete prepared feed includes new materials and future dates respect
   values.push(new Date(a.publishedAt).getTime());days.set(key,values);
   const time = local.slice(11,16);
   const reservedBeforeChange = a.id === 'p64' && a.publishedAt === '2026-11-11T12:00:00+05:00';
-  const allowedTimes = key < '2026-11-11' ? ['12:00','15:00','18:00'] : releaseTimes;
+  const allowedTimes = key < '2026-11-11' ? ['12:00','15:00','18:00'] : key < '2026-12-11' ? ['15:00','18:00','21:00'] : releaseTimes;
   assert.ok(reservedBeforeChange || allowedTimes.includes(time), a.id);
   assert.ok(rss.includes('<pubDate>'+new Date(a.publishedAt).toUTCString()+'</pubDate>'));
  }
  for (const [day, values] of days) {
-  assert.ok(values.length<=3,day);
+  assert.ok(values.length <= (day < '2026-12-11' ? 3 : 4),day);
   values.sort((a,b)=>a-b);
   for(let i=1;i<values.length;i++)assert.ok(values[i]-values[i-1]>=3*3600000,day);
  }
 });
+
