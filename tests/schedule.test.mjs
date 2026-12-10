@@ -18,3 +18,19 @@ test('the Moscow windows preserve the reserved morning slot and allow three rele
  assert.deepEqual(allocateReleaseSlots([],{now}),[
  '2026-11-11T15:00:00+05:00','2026-11-11T18:00:00+05:00','2026-11-11T21:00:00+05:00']);
 });
+test('the fourth morning release starts December 11 and preserves the three existing slots', () => {
+ const existing=['15:00','18:00','21:00'].map(time=>({publishedAt:'2026-12-11T'+time+':00+05:00'}));
+ assert.deepEqual(allocateReleaseSlots(existing,{now:'2026-12-10T10:00:00+05:00',releaseKind:'hidden-room',count:1}),['2026-12-11T12:00:00+05:00']);
+ assert.deepEqual(existing.map(a=>a.publishedAt),['2026-12-11T15:00:00+05:00','2026-12-11T18:00:00+05:00','2026-12-11T21:00:00+05:00']);
+ assert.deepEqual(allocateReleaseSlots([],{now:'2026-12-11T10:00:00+05:00',releaseKind:'all',count:4}),['2026-12-11T12:00:00+05:00','2026-12-11T15:00:00+05:00','2026-12-11T18:00:00+05:00','2026-12-11T21:00:00+05:00']);
+});
+test('hidden-room slots respect the one-hour lead time, occupied slots and old three-release limit', () => {
+ const existing=['12:00','15:00','18:00','21:00'].map(time=>({publishedAt:'2026-12-11T'+time+':00+05:00'}));
+ assert.deepEqual(allocateReleaseSlots(existing,{now:'2026-12-11T10:00:00+05:00',releaseKind:'hidden-room',count:1}),['2026-12-12T12:00:00+05:00']);
+ assert.deepEqual(allocateReleaseSlots([],{now:'2026-12-11T11:01:00+05:00',releaseKind:'hidden-room',count:1}),['2026-12-12T12:00:00+05:00']);
+ assert.deepEqual(allocateReleaseSlots([],{now:'2026-12-10T10:00:00+05:00',releaseKind:'all',count:4}),['2026-12-10T15:00:00+05:00','2026-12-10T18:00:00+05:00','2026-12-10T21:00:00+05:00','2026-12-11T12:00:00+05:00']);
+});
+test('regular articles leave the new daily search slot free', () => {
+ assert.deepEqual(allocateReleaseSlots([],{now:'2026-12-11T10:00:00+05:00',count:3}),['2026-12-11T15:00:00+05:00','2026-12-11T18:00:00+05:00','2026-12-11T21:00:00+05:00']);
+});
+
