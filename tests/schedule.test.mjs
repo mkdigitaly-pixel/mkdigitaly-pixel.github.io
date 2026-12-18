@@ -34,3 +34,16 @@ test('regular articles leave the new daily search slot free', () => {
  assert.deepEqual(allocateReleaseSlots([],{now:'2026-12-11T10:00:00+05:00',count:3}),['2026-12-11T15:00:00+05:00','2026-12-11T18:00:00+05:00','2026-12-11T21:00:00+05:00']);
 });
 
+test('December 18 visual policy gives two search slots and two difference slots', () => {
+ const now='2026-12-18T10:00:00+05:00';
+ const searches=allocateReleaseSlots([],{now,count:2,releaseKind:'visual-search'});
+ assert.deepEqual(searches,['2026-12-18T12:00:00+05:00','2026-12-18T18:00:00+05:00']);
+ assert.deepEqual(allocateReleaseSlots(searches.map(publishedAt=>({publishedAt})),{now,count:2,releaseKind:'differences'}),['2026-12-18T15:00:00+05:00','2026-12-18T21:00:00+05:00']);
+});
+
+test('new visual slots preserve a legacy morning reservation and skip late slots', () => {
+ const existing=[{publishedAt:'2026-12-20T12:00:00+05:00'}];
+ assert.deepEqual(allocateReleaseSlots(existing,{now:'2026-12-20T10:00:00+05:00',count:2,releaseKind:'visual-search'}),['2026-12-20T18:00:00+05:00','2026-12-21T12:00:00+05:00']);
+ assert.deepEqual(allocateReleaseSlots([],{now:'2026-12-20T17:01:00+05:00',count:1,releaseKind:'visual-search'}),['2026-12-21T12:00:00+05:00']);
+ assert.deepEqual(existing,[{publishedAt:'2026-12-20T12:00:00+05:00'}]);
+});
