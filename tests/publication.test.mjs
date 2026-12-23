@@ -3,7 +3,7 @@ import assert from 'node:assert/strict';
 import fs from 'node:fs/promises';
 import { publishedArticles, siteArticles, sourcePublishedAt, buildRss, cdata, xmlEscape, siteOrigin, allArticles, articleUrl } from '../lib/publication.mjs';
 
-import { releaseTimes } from '../lib/schedule.mjs';
+import { allowedReleaseTimes, dailyReleaseLimit } from '../lib/schedule.mjs';
 
 const available = '2026-10-15T13:00:00Z';
 const initialArticles = allArticles.filter(a => /^p(?:0[1-9]|10)$/.test(a.id));
@@ -67,14 +67,15 @@ test('the complete feed respects historical three-release days and four-release 
   values.push(new Date(a.publishedAt).getTime());days.set(key,values);
   const time = local.slice(11,16);
   const reservedBeforeChange = a.id === 'p64' && a.publishedAt === '2026-11-11T12:00:00+05:00';
-  const allowedTimes = key < '2026-11-11' ? ['12:00','15:00','18:00'] : key < '2026-12-11' ? ['15:00','18:00','21:00'] : releaseTimes;
+  const allowedTimes = allowedReleaseTimes(key);
   assert.ok(reservedBeforeChange || allowedTimes.includes(time), a.id);
   assert.ok(rss.includes('<pubDate>'+new Date(a.publishedAt).toUTCString()+'</pubDate>'));
  }
  for (const [day, values] of days) {
-  assert.ok(values.length <= (day < '2026-12-11' ? 3 : 4),day);
+  assert.ok(values.length <= dailyReleaseLimit(day),day);
   values.sort((a,b)=>a-b);
   for(let i=1;i<values.length;i++)assert.ok(values[i]-values[i-1]>=3*3600000,day);
  }
+ const allDates=allArticles.map(a=>new Date(a.publishedAt).getTime()).sort((a,b)=>a-b);
+ for(let i=1;i<allDates.length;i++)assert.ok(allDates[i]-allDates[i-1]>=3*3600000,'cross-day publication gap');
 });
-

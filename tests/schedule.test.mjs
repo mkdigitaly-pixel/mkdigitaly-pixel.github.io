@@ -1,6 +1,27 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { allocateReleaseSlots } from '../lib/schedule.mjs';
+test('the additional experiment uses 22:00 Moscow without moving the four core releases', () => {
+ const core=['12:00','15:00','18:00','21:00'].map(time=>({publishedAt:'2026-12-24T'+time+':00+05:00'}));
+ const original=structuredClone(core);
+ const trial=allocateReleaseSlots(core,{now:'2026-12-23T12:00:00+05:00',releaseKind:'experimental',count:1});
+ assert.deepEqual(trial,['2026-12-24T00:00:00+05:00']);
+ assert.equal(new Date(trial[0]).toISOString(),'2026-12-23T19:00:00.000Z');
+ assert.deepEqual(core,original);
+ const reserved=trial.map(publishedAt=>({publishedAt}));
+ assert.deepEqual(allocateReleaseSlots(reserved,{now:'2026-12-24T10:00:00+05:00',releaseKind:'visual-search',count:2}),['2026-12-24T12:00:00+05:00','2026-12-24T18:00:00+05:00']);
+ assert.deepEqual(allocateReleaseSlots(reserved,{now:'2026-12-24T10:00:00+05:00',releaseKind:'differences',count:2}),['2026-12-24T15:00:00+05:00','2026-12-24T21:00:00+05:00']);
+});
+test('experiments protect midnight lead time and reservations on the previous calendar day', () => {
+ assert.deepEqual(allocateReleaseSlots([],{now:'2026-12-23T23:01:00+05:00',releaseKind:'experimental',count:1}),['2026-12-25T00:00:00+05:00']);
+ assert.deepEqual(allocateReleaseSlots([{publishedAt:'2026-12-23T22:30:00+05:00'}],{now:'2026-12-23T10:00:00+05:00',releaseKind:'experimental',count:1}),['2026-12-25T00:00:00+05:00']);
+});
+test('one additional slot never permits a sixth publication or a duplicate experiment', () => {
+ const full=['00:00','12:00','15:00','18:00','21:00'].map(time=>({publishedAt:'2026-12-24T'+time+':00+05:00'}));
+ assert.deepEqual(allocateReleaseSlots(full,{now:'2026-12-23T10:00:00+05:00',releaseKind:'experimental',count:1}),['2026-12-25T00:00:00+05:00']);
+ assert.deepEqual(allocateReleaseSlots(full,{now:'2026-12-23T10:00:00+05:00',releaseKind:'all',count:1}),['2026-12-23T12:00:00+05:00']);
+ assert.deepEqual(allocateReleaseSlots(full,{now:'2026-12-24T10:00:00+05:00',releaseKind:'all',count:1}),['2026-12-25T12:00:00+05:00']);
+});
 test('an existing 18:00 release counts toward three per day and new releases remain three hours apart', () => {
  const existing=[{publishedAt:'2026-10-23T18:00:00+05:00'}];
  assert.deepEqual(allocateReleaseSlots(existing,{now:'2026-10-22T14:00:00+05:00'}),[
