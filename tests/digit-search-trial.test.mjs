@@ -5,7 +5,9 @@ import { allocateReleaseSlots, digitSearchTrial, isDigitSearchTrialDay, dailyRel
 
 const now = '2026-12-29T18:00:00+05:00';
 test('the approved trial uses exactly seven consecutive 13:00 Moscow slots and preserves the published queue', async () => {
- const existing=JSON.parse(await fs.readFile(new URL('../data/articles.json',import.meta.url),'utf8'));
+ // Already assigned trial posts are checked by the occupied-slot test below.
+ // Exclude them here so the nominal seven-day calendar remains testable after rollout.
+ const existing=JSON.parse(await fs.readFile(new URL('../data/articles.json',import.meta.url),'utf8')).filter(a=>a.releaseKind!=='digit-search-trial');
  const before=structuredClone(existing);
  const slots=allocateReleaseSlots(existing,{now,count:7,startDate:digitSearchTrial.startDate,releaseKind:'digit-search-trial'});
  assert.deepEqual(slots,Array.from({length:7},(_,i)=>'2027-01-'+String(5+i).padStart(2,'0')+'T15:00:00+05:00'));
